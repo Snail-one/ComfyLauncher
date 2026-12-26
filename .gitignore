@@ -1,0 +1,20 @@
+# Go build cache, executables and test output
+/.cache/
+*.exe
+*.exe~RF*.TMP
+*.test
+*.prof
+/coverage.out
+/coverage.html
+
+# Launcher data and legacy runtime files
+/ComfyLauncher/
+/launcher.json
+/launcher.log
+/launcher.log.prev
+
+# Local editor and Windows metadata
+/.idea/
+/.vscode/
+Thumbs.db
+Desktop.ini
