@@ -80,7 +80,7 @@ func TestMenuRender(t *testing.T) {
 }
 
 func TestConfigFolderBesideExe(t *testing.T) {
-	dir := filepath.Join(t.TempDir(), "带 空格", "ComfyLauncher")
+	dir := filepath.Join(t.TempDir(), "带 空格", ".comfylauncher")
 	if err := os.MkdirAll(dir, 0755); err != nil {
 		t.Fatal(err)
 	}

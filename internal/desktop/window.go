@@ -75,17 +75,9 @@ func dispatch(h, m, w, l uintptr) uintptr {
 	case 275:
 		if w == 2 {
 			poll()
-			return 0
 		}
-		for i := 0; i < 80; i++ {
-			select {
-			case fn := <-events:
-				fn()
-			default:
-				i = 80
-			}
-		}
-		flushLines()
+	case eventsMsg:
+		drainEvents()
 
 	case taskbar:
 		tray(0)
@@ -141,7 +133,8 @@ func Run() {
 	}
 	setDPI(int(call("GetDpiForWindow", hwnd)))
 	windowIcons()
-	call("SetTimer", hwnd, 1, 80, 0)
+	eventTarget.Store(hwnd)
+	defer eventTarget.Store(0)
 	resetPollTimer()
 	report("启动器已就绪 · " + home + " · " + url)
 	if cfg.AutoStart {

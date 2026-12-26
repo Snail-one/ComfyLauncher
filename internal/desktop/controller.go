@@ -23,7 +23,7 @@ var revision int
 
 func status(s string) { revision++; state = s; refresh() }
 
-func fail(e error) { status("操作失败"); addLine("ERROR  " + e.Error()); show() }
+func fail(e error) { status("操作失败"); addLine("ERROR  " + e.Error()); flushLines(); show() }
 
 func rootFile(s string) string { return filepath.Join(home, s) }
 
@@ -43,7 +43,7 @@ func setup() error {
 func report(s string) {
 	line := logtext.Format(s)
 	if line != "" {
-		events <- func() { addLine(line) }
+		enqueue(func() { addLine(line) })
 	}
 }
 
@@ -71,7 +71,7 @@ func launch(mode string) {
 			}
 			next = comfy.NextPort(cfg.Port)
 		}
-		events <- func() {
+		enqueue(func() {
 			busy = false
 			if result == "ready" {
 				stats = info
@@ -109,14 +109,14 @@ func launch(mode string) {
 				show()
 			}
 			go run(mode, lock, cfg)
-		}
+		})
 	}()
 }
 
 func run(mode string, lock windows.Handle, cfg config.Config) {
 	err := comfy.Run(home, cfg, mode, command)
 	windows.CloseHandle(lock)
-	events <- func() {
+	enqueue(func() {
 		stopped := state == "正在停止"
 		busy = false
 		owned = false
@@ -139,7 +139,7 @@ func run(mode string, lock windows.Handle, cfg config.Config) {
 			restarting = false
 			launch("start")
 		}
-	}
+	})
 }
 
 func command(service bool, name string, args ...string) error {
@@ -147,12 +147,12 @@ func command(service bool, name string, args ...string) error {
 	if service {
 		onJob = func(job windows.Handle) {
 			if job != 0 {
-				events <- func() { current = job; owned = true; poll() }
+				enqueue(func() { current = job; owned = true; poll() })
 				return
 			}
 			// Retire the UI's handle before the worker closes the job.
 			ack := make(chan struct{})
-			events <- func() { current = 0; owned = false; revision++; close(ack) }
+			enqueue(func() { current = 0; owned = false; revision++; close(ack) })
 			<-ack
 		}
 	}
@@ -187,7 +187,7 @@ func poll() {
 	}
 	go func() {
 		s, info := check(addr)
-		events <- func() {
+		enqueue(func() {
 			probing = false
 			if rev != revision || (ready() && menuAtStart != activeMenu) {
 				if ready() && activeMenu != nil {
@@ -209,7 +209,7 @@ func poll() {
 			if !owned && s == "free" {
 				status("未启动")
 			}
-		}
+		})
 	}()
 }
 

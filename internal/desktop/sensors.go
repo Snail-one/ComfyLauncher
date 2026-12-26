@@ -45,6 +45,7 @@ func (p *popup) monitorGPU(model string) {
 				refreshHeader()
 			}
 		}:
+			wakeUI()
 		}
 		select {
 		case <-p.stopGPU:

@@ -16,7 +16,7 @@ func TestLoad(t *testing.T) {
 		t.Fatal(e)
 	}
 	c, e := Load(dir)
-	if e != nil || c.Port != 28158 || !c.Manager || Path(dir) != filepath.Join(dir, "ComfyLauncher", "launcher.json") {
+	if e != nil || c.Port != 28158 || !c.Manager || Path(dir) != filepath.Join(dir, ".comfylauncher", "config.json") {
 		t.Fatal(c, e)
 	}
 	for _, bad := range []string{`{"Port":0}`, `{"Args":["--listen"]}`, `{"Args":["--port=88"]}`} {

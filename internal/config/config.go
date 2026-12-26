@@ -18,7 +18,7 @@ func Default() Config {
 	return Config{Port: 28158, AutoStart: true, AutoBrowser: true, Manager: true, Args: []string{}}
 }
 
-func Path(dir string) string { return filepath.Join(dir, "ComfyLauncher", "launcher.json") }
+func Path(dir string) string { return filepath.Join(dir, ".comfylauncher", "config.json") }
 
 func Load(dir string) (Config, error) {
 	cfg := Default()
@@ -46,7 +46,7 @@ func (cfg *Config) load(dir string) error {
 		return err
 	}
 	if cfg.Port < 1 || cfg.Port > 65535 {
-		return errors.New("请检查 launcher.json 的 Port")
+		return errors.New("请检查 config.json 的 Port")
 	}
 	for _, a := range cfg.Args {
 		if a == "--port" || strings.HasPrefix(a, "--port=") || strings.HasPrefix(a, "--listen") || strings.HasPrefix(a, "--tls-") {
@@ -78,7 +78,7 @@ func saveFields(dir string, changes map[string]any) error {
 		return err
 	}
 	if fields == nil {
-		return errors.New("launcher.json 需要 JSON 对象")
+		return errors.New("config.json 需要 JSON 对象")
 	}
 	for key, val := range changes {
 		for k := range fields {

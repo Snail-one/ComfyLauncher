@@ -1,6 +1,6 @@
 # ComfyLauncher
 
-Windows 版 Go 托盘启动器。仅需将 ComfyLauncher.exe 放在 ComfyUI 的 main.py 旁边。首次运行在 EXE 旁创建 ComfyLauncher 文件夹，存放配置。工作目录始终为 EXE 所在目录，旧配置中的 Directory 字段会被忽略。双击后执行 uv run --no-sync python -u main.py --port 28158 --enable-manager。服务就绪后打开浏览器。使用 ComfyUI 自己的默认目录，不管理任何模型路径。
+Windows 版 Go 托盘启动器。仅需将 ComfyLauncher.exe 放在 ComfyUI 的 main.py 旁边。首次运行在 EXE 旁创建 `.comfylauncher\config.json`。工作目录始终为 EXE 所在目录。双击后执行 uv run --no-sync python -u main.py --port 28158 --enable-manager。服务就绪后打开浏览器。使用 ComfyUI 自己的默认目录，不管理任何模型路径。
 
 ## 使用
 
@@ -13,7 +13,7 @@ Windows 版 Go 托盘启动器。仅需将 ComfyLauncher.exe 放在 ComfyUI 的 
 
 ## 配置和编译
 
-通过托盘菜单在记事本编辑 launcher.json，退出再打开生效。Port 为本地端口，AutoStart 为打开启动器时启动服务，AutoBrowser 控制服务就绪后打开浏览器，Manager 控制 --enable-manager。Args 是额外参数数组，默认留空。
+通过托盘菜单在记事本编辑 `.comfylauncher\config.json`，退出再打开生效。Port 为本地端口，AutoStart 为打开启动器时启动服务，AutoBrowser 控制服务就绪后打开浏览器，Manager 控制 --enable-manager。Args 是额外参数数组，默认留空。
 
 运行需要现有 ComfyUI 虚拟环境，uv 和 Git 在 PATH 中。双击 Build.bat 编译 Windows x64 版本。脚本运行 go vet 和测试，成功后在项目目录生成 ComfyLauncher.exe，不会自动部署。替换 internal/desktop/assets/comfy.ico 后运行 Build.bat --icons 重新生成图标资源。如需从官方 comfy-logo-single.svg 重建全部尺寸，请安装 ImageMagick 7 并执行 Build.bat --svg。普通编译无需 ImageMagick。命令行调用时可追加 --no-pause 跳过暂停。
 

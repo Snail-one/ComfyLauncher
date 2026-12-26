@@ -7,11 +7,8 @@
 /coverage.out
 /coverage.html
 
-# Launcher data and legacy runtime files
-/ComfyLauncher/
-/launcher.json
-/launcher.log
-/launcher.log.prev
+# Launcher configuration
+/.comfylauncher/
 
 # Local editor and Windows metadata
 /.idea/

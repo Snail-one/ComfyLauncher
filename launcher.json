@@ -1,0 +1,9 @@
+{
+  "Port": 8188,
+  "AutoStart": true,
+  "AutoBrowser": true,
+  "Manager": true,
+  "Args": []
+}
+
+

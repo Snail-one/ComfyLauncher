@@ -28,10 +28,10 @@ func TestTraySmoke(t *testing.T) {
 	if err = os.WriteFile(exe, data, 0755); err != nil {
 		t.Fatal(err)
 	}
-	if err = os.Mkdir(filepath.Join(dir, "ComfyLauncher"), 0755); err != nil {
+	if err = os.Mkdir(filepath.Join(dir, ".comfylauncher"), 0755); err != nil {
 		t.Fatal(err)
 	}
-	if err = os.WriteFile(filepath.Join(dir, "ComfyLauncher", "launcher.json"), []byte(`{"AutoStart":false,"AutoBrowser":false,"Port":48966}`), 0644); err != nil {
+	if err = os.WriteFile(filepath.Join(dir, ".comfylauncher", "config.json"), []byte(`{"AutoStart":false,"AutoBrowser":false,"Port":48966}`), 0644); err != nil {
 		t.Fatal(err)
 	}
 	if err = os.WriteFile(filepath.Join(dir, "main.py"), nil, 0644); err != nil {
@@ -59,8 +59,8 @@ func TestTraySmoke(t *testing.T) {
 		s := windows.UTF16ToString(title[:])
 		if strings.Contains(s, "未启动") {
 			t.Log(s)
-			files, err := os.ReadDir(filepath.Join(dir, "ComfyLauncher"))
-			if err != nil || len(files) != 1 || files[0].Name() != "launcher.json" {
+			files, err := os.ReadDir(filepath.Join(dir, ".comfylauncher"))
+			if err != nil || len(files) != 1 || files[0].Name() != "config.json" {
 				t.Errorf("unexpected launcher files: %v %v", files, err)
 			}
 			note = notify{size: uint32(unsafe.Sizeof(note)), hwnd: h, id: 1}

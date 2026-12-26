@@ -22,6 +22,7 @@ type prompt struct {
 func showError(message string) {
 	if modal != nil {
 		addLine("ERROR  " + message)
+		flushLines()
 		return
 	}
 	(&prompt{title: "操作失败", message: message, action: "知道了", notice: true}).run()
