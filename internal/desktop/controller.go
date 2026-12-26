@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 )
 
+var stats comfy.Stats
 var cfg config.Config
 var home, url string
 var events = make(chan func(), 128)
@@ -58,16 +59,33 @@ func launch(mode string) {
 	busy = true
 	status("检查端口")
 	go func() {
-		result := comfy.Probe(url)
+		result, info := comfy.Probe(url)
+		var detail string
+		var next int
+		if mode == "start" && result != "ready" && (result != "free" || !comfy.Available(cfg.Port)) {
+			result = "busy"
+			name, pid := comfy.Listener(cfg.Port)
+			detail = "无法识别占用程序，端口也可能被系统保留。"
+			if pid != 0 {
+				detail = fmt.Sprintf("占用程序    %s    (PID %d)", name, pid)
+			}
+			next = comfy.NextPort(cfg.Port)
+		}
 		events <- func() {
 			busy = false
 			if result == "ready" {
+				stats = info
+				refreshHeader()
 				status("外部运行")
 				if mode == "start" {
 					open(url)
-				} else if mode == "update" {
+				} else if mode != "detect" {
 					fail(errors.New("请先关闭外部 ComfyUI 再更新"))
 				}
+				return
+			}
+			if detail != "" {
+				portConflict(detail, next)
 				return
 			}
 			if result != "free" {
@@ -90,12 +108,12 @@ func launch(mode string) {
 				status("正在更新")
 				show()
 			}
-			go run(mode, lock)
+			go run(mode, lock, cfg)
 		}
 	}()
 }
 
-func run(mode string, lock windows.Handle) {
+func run(mode string, lock windows.Handle, cfg config.Config) {
 	err := comfy.Run(home, cfg, mode, command)
 	windows.CloseHandle(lock)
 	events <- func() {
@@ -141,18 +159,45 @@ func command(service bool, name string, args ...string) error {
 	return process.Run(home, report, onJob, name, args...)
 }
 
+// The job exit event already tracks the service we started.
+func pollInterval() uintptr {
+	if state == "正在启动" || (ready() && activeMenu != nil) {
+		return 1000
+	}
+	if state == "外部运行" {
+		return 10000
+	}
+	return 0
+}
+
 func poll() {
-	if probing || (!owned && busy) || state == "正在停止" || (!owned && state != "外部运行") {
+	if pollInterval() == 0 || probing || (!owned && busy) || state == "正在停止" || (!owned && state != "外部运行") {
 		return
 	}
 	probing = true
 	rev := revision
+	addr := url
+	menuAtStart := activeMenu
+	externalOnly := state == "外部运行" && menuAtStart == nil
+	check := comfy.Probe
+	if externalOnly {
+		check = func(addr string) (string, comfy.Stats) { return comfy.PortState(addr), comfy.Stats{} }
+	} else if state == "运行中" {
+		check = comfy.ReadStats
+	}
 	go func() {
-		s := comfy.Probe(url)
+		s, info := check(addr)
 		events <- func() {
 			probing = false
-			if rev != revision {
+			if rev != revision || (ready() && menuAtStart != activeMenu) {
+				if ready() && activeMenu != nil {
+					poll()
+				}
 				return
+			}
+			if s == "ready" {
+				stats = info
+				refreshHeader()
 			}
 			if owned && s == "ready" && state != "运行中" {
 				status("运行中")
@@ -172,10 +217,17 @@ func stop(restart, exit bool) {
 	if !owned || current == 0 {
 		return
 	}
-	if !confirm("此操作将终止本启动器管理的 ComfyUI 进程树，正在生成的任务会中断。继续吗？") {
+	job := current
+	title, action := "停止 ComfyUI", "停止服务"
+	if restart {
+		title, action = "重启 ComfyUI", "重启服务"
+	} else if exit {
+		title, action = "停止服务并退出启动器", "停止并退出"
+	}
+	if !confirm(title, "正在生成的任务会中断，未完成的结果可能丢失。请确认当前任务已完成。", action, true) {
 		return
 	}
-	if current == 0 {
+	if current != job || !owned {
 		return
 	}
 	if e := windows.TerminateJobObject(current, 1); e != nil {
@@ -185,4 +237,38 @@ func stop(restart, exit bool) {
 	restarting = restart
 	exiting = exit
 	status("正在停止")
+}
+
+func portConflict(detail string, next int) {
+	status("端口不可用")
+	d := prompt{title: "端口不可用", message: fmt.Sprintf("端口 %d 被占用或服务未响应。\r\n%s", cfg.Port, detail), action: "重试"}
+	if next != 0 {
+		d.offerRetry = true
+		d.action = "使用新端口"
+		d.message += fmt.Sprintf("\r\n使用新端口将保存 %d 并启动 ComfyUI。", next)
+	} else {
+		d.message += "\r\n未找到可用端口，请释放原端口后重试。"
+	}
+	busy = true
+	accepted := d.run()
+	busy = false
+	if accepted && next != 0 {
+		if !comfy.Available(next) {
+			addLine("建议端口已被占用，重新检查")
+			launch("start")
+			return
+		}
+		if err := config.SavePort(home, next); err != nil {
+			fail(err)
+			return
+		}
+		cfg.Port = next
+		url = fmt.Sprintf("http://127.0.0.1:%d", next)
+		addLine(fmt.Sprintf("已切换到端口 %d", next))
+	}
+	if accepted || d.retried {
+		launch("start")
+	} else {
+		status("未启动")
+	}
 }

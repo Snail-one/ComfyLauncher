@@ -9,9 +9,11 @@ import (
 
 func TestCommands(t *testing.T) {
 	for mode, want := range map[string][]string{
-		"start":  {"uv run --no-sync python -u main.py --port 8188 --enable-manager"},
-		"check":  {"git status -sb", "uv pip install --python python.exe -r requirements.txt -r manager_requirements.txt --dry-run"},
-		"update": {"git pull --ff-only", "uv pip install --python python.exe -r requirements.txt -r manager_requirements.txt"},
+		"start":   {"uv run --no-sync python -u main.py --port 28158 --enable-manager"},
+		"check":   {"git status -sb", "uv pip install --python python.exe -r requirements.txt -r manager_requirements.txt --dry-run"},
+		"core":    {"git pull --ff-only", "uv pip install --python python.exe -r requirements.txt"},
+		"manager": {"uv pip install --python python.exe -r manager_requirements.txt"},
+		"update":  {"git pull --ff-only", "uv pip install --python python.exe -r requirements.txt -r manager_requirements.txt"},
 	} {
 		var got []string
 		err := execute(config.Default(), mode, "python.exe", func(service bool, name string, args ...string) error {

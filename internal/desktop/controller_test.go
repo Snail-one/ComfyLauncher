@@ -14,6 +14,7 @@ func TestJob(t *testing.T) {
 	old := home
 	defer func() { home = old }()
 	home = t.TempDir()
+	t.Setenv("TMP", home)
 	t.Setenv("TEMP", home)
 	l, err := process.LockPort(8188)
 	if err != nil {

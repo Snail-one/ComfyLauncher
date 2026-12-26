@@ -7,6 +7,10 @@ import (
 )
 
 func dispatch(h, m, w, l uintptr) uintptr {
+	if modal != nil && (m == trayMsg || m == mutexMsg) {
+		call("SetForegroundWindow", modal.h)
+		return 0
+	}
 	switch m {
 	case 36:
 		// MINMAXINFO.ptMinTrackSize
@@ -45,9 +49,7 @@ func dispatch(h, m, w, l uintptr) uintptr {
 			paintButton(int(w)-101, l)
 			return 1
 		}
-		if w == 0 && l != 0 && menuPadding(m, l) {
-			return 1
-		}
+
 		return call("DefWindowProcW", h, m, w, l)
 	case 273:
 		if w == 100|0x300<<16 {
@@ -71,7 +73,10 @@ func dispatch(h, m, w, l uintptr) uintptr {
 			menu()
 		}
 	case 275:
-		tick++
+		if w == 2 {
+			poll()
+			return 0
+		}
 		for i := 0; i < 80; i++ {
 			select {
 			case fn := <-events:
@@ -81,9 +86,7 @@ func dispatch(h, m, w, l uintptr) uintptr {
 			}
 		}
 		flushLines()
-		if tick%25 == 0 {
-			poll()
-		}
+
 	case taskbar:
 		tray(0)
 	case mutexMsg:
@@ -108,17 +111,17 @@ func Run() {
 		return
 	}
 	if err != nil {
-		dialog(err.Error(), 16)
+		showError(err.Error())
 		return
 	}
 	defer windows.CloseHandle(lock)
 	if err = setup(); err != nil {
-		dialog(err.Error(), 16)
+		showError(err.Error())
 		return
 	}
 
 	if err = rich.Load(); err != nil {
-		dialog(err.Error(), 16)
+		showError(err.Error())
 		return
 	}
 	taskbar = call("RegisterWindowMessageW", str("TaskbarCreated"))
@@ -128,17 +131,18 @@ func Run() {
 	wc := windowClass{proc: windows.NewCallback(dispatch), instance: instance, cursor: call("LoadCursorW", 0, 32512), brush: 16, name: ptr(name)}
 	wc.size = uint32(unsafe.Sizeof(wc))
 	if call("RegisterClassExW", ptr(&wc)) == 0 {
-		dialog("窗口类初始化失败", 16)
+		showError("窗口类初始化失败")
 		return
 	}
 	hwnd = call("CreateWindowExW", 0, ptr(name), str("ComfyLauncher"), 0x2cf0000, 0x80000000, 0, min(px(960), call("GetSystemMetrics", 0)*9/10), min(px(600), call("GetSystemMetrics", 1)*9/10), 0, 0, instance, 0)
 	if hwnd == 0 || !tray(0) {
-		dialog("无法创建托盘图标", 16)
+		showError("无法创建托盘图标")
 		return
 	}
 	setDPI(int(call("GetDpiForWindow", hwnd)))
 	windowIcons()
 	call("SetTimer", hwnd, 1, 80, 0)
+	resetPollTimer()
 	report("启动器已就绪 · " + home + " · " + url)
 	if cfg.AutoStart {
 		launch("start")

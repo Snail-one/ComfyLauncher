@@ -10,9 +10,10 @@ import (
 func TestProbe(t *testing.T) {
 	for body, want := range map[string]string{`{"system":{"comfyui_version":"0.50"}}`: "ready", "not ComfyUI": "busy"} {
 		s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { fmt.Fprint(w, body) }))
-		got := Probe(s.URL)
+		got, _ := Probe(s.URL)
 		s.Close()
-		if got != want || Probe(s.URL) != "free" {
+		after, _ := Probe(s.URL)
+		if got != want || after != "free" {
 			t.Fatal(got)
 		}
 	}

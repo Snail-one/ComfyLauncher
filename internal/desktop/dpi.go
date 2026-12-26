@@ -12,21 +12,6 @@ var dpi = 96
 
 var copyMemory = windows.NewLazySystemDLL("kernel32.dll").NewProc("RtlMoveMemory")
 
-func menuPadding(msg, data uintptr) bool {
-	// MEASUREITEMSTRUCT and DRAWITEMSTRUCT begin with the same three UINTs.
-	var header [3]uint32
-	copyMemory.Call(ptr(&header), data, unsafe.Sizeof(header))
-	if header[0] != 1 || header[2] != 90 {
-		return false
-	}
-	if msg == 0x2c {
-		size := [2]uint32{1, uint32((taskbarDPI()*8 + 48) / 96)}
-		copyMemory.Call(data+unsafe.Sizeof(header), ptr(&size), unsafe.Sizeof(size))
-	}
-	// Leave the native menu background visible.
-	return true
-}
-
 func px(v int) uintptr { return uintptr((v*dpi + 48) / 96) }
 
 func taskbarDPI() uintptr {
@@ -99,7 +84,7 @@ func icon(size uintptr) uintptr {
 //go:embed assets/comfy.ico
 var originalICO []byte
 
-// The bundled ICO contains three uncompressed 32-bit DIBs.
+// The bundled ICO contains uncompressed 32-bit DIBs in ascending size order.
 // Preserve alpha and the AND mask while converting RGB to luminance.
 func grayIcon(size uintptr) uintptr {
 	key := size + 0x10000
@@ -109,6 +94,9 @@ func grayIcon(size uintptr) uintptr {
 	for i := 0; i < int(binary.LittleEndian.Uint16(originalICO[4:])); i++ {
 		entry := originalICO[6+16*i:]
 		n := int(entry[0])
+		if n == 0 {
+			n = 256
+		} // ICO encodes 256 as a zero byte.
 		if uintptr(n) < size && i+1 < int(binary.LittleEndian.Uint16(originalICO[4:])) {
 			continue
 		}

@@ -57,9 +57,13 @@ func box(x, y, w, h int) rect {
 func fill(dc uintptr, r rect, c uintptr) { call("FillRect", dc, ptr(&r), brush(c)) }
 
 func rounded(dc uintptr, r rect, c uintptr) {
+	roundedWithDiameter(dc, r, c, px(10))
+}
+
+func roundedWithDiameter(dc uintptr, r rect, c, diameter uintptr) {
 	pen := ink("SelectObject", dc, ink("GetStockObject", 8))
 	old := ink("SelectObject", dc, brush(c))
-	ink("RoundRect", dc, uintptr(r.l), uintptr(r.t), uintptr(r.r), uintptr(r.b), px(10), px(10))
+	ink("RoundRect", dc, uintptr(r.l), uintptr(r.t), uintptr(r.r), uintptr(r.b), diameter, diameter)
 	ink("SelectObject", dc, old)
 	ink("SelectObject", dc, pen)
 }

@@ -131,16 +131,3 @@ func TestDPISizes(t *testing.T) {
 		t.Logf("%d%%: %d px, toolbar height %d", scale, n, px(30))
 	}
 }
-
-func TestMenuPadding(t *testing.T) {
-	runtime.LockOSThread()
-	defer runtime.UnlockOSThread()
-	row := [6]uint32{1, 0, 90}
-	if !menuPadding(0x2c, ptr(&row)) || row[3] != 1 || row[4] != uint32((taskbarDPI()*8+48)/96) {
-		t.Fatal(row)
-	}
-	row[2] = 12
-	if menuPadding(0x2c, ptr(&row)) {
-		t.Fatal("exit row changed")
-	}
-}

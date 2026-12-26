@@ -33,9 +33,14 @@ func execute(cfg config.Config, mode, py string, command Runner) error {
 			args = append(args, "--enable-manager")
 		}
 		return command(true, "uv", append(args, cfg.Args...)...)
-	case "check", "update":
+	case "manager":
+		return command(false, "uv", "pip", "install", "--python", py, "-r", "manager_requirements.txt")
+	case "check", "update", "core":
 		gitArgs := []string{"pull", "--ff-only"}
 		pip := []string{"pip", "install", "--python", py, "-r", "requirements.txt", "-r", "manager_requirements.txt"}
+		if mode == "core" {
+			pip = pip[:len(pip)-2]
+		}
 		if mode == "check" {
 			gitArgs = []string{"status", "-sb"}
 			pip = append(pip, "--dry-run")

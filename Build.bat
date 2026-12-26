@@ -8,6 +8,10 @@ set "COMFY_TRAY_TEST="
 set "rc=1"
 
 go version || goto finish
+if /i "%~1"=="--svg" (
+    magick -background none -density 288 "internal\desktop\assets\comfy-logo-single.svg" -depth 8 -compress none -define icon:auto-resize=16,20,24,28,32,36,40,44,48,56,64,96,128,256 "internal\desktop\assets\comfy.ico" || goto finish
+    goto icons
+)
 if not exist "internal\desktop\assets\comfy.ico" (
     echo Missing comfy.ico
     goto finish
