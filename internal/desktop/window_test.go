@@ -1,75 +1,14 @@
-package main
+package desktop
 
 import (
 	"fmt"
 	"golang.org/x/sys/windows"
-	"net/http"
-	"net/http/httptest"
-	"os"
-	"path/filepath"
 	"runtime"
 	"strings"
 	"testing"
-	"time"
 	"unsafe"
 )
 
-func TestProbe(t *testing.T) {
-	for body, want := range map[string]string{`{"system":{"comfyui_version":"0.50"}}`: "ready", "not ComfyUI": "busy"} {
-		s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { fmt.Fprint(w, body) }))
-		got := probe(s.URL)
-		s.Close()
-		if got != want || probe(s.URL) != "free" {
-			t.Fatal(got)
-		}
-	}
-}
-func TestJob(t *testing.T) {
-	old := home
-	defer func() { home = old }()
-	home = t.TempDir()
-	t.Setenv("TEMP", home)
-	l, err := lockPort()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err = lockPort(); err == nil {
-		t.Fatal("duplicate lock")
-	}
-	windows.CloseHandle(l)
-
-	if err := os.WriteFile(filepath.Join(home, "worker.cmd"), []byte("@echo off\r\necho started\r\nping -n 20 127.0.0.1 >nul\r\n"), 0644); err != nil {
-		t.Fatal(err)
-	}
-	probing = true
-	defer func() { probing = false }()
-	ch := make(chan error, 1)
-	go func() {
-		ch <- command(true, "cmd.exe", "/d", "/c", "worker.cmd")
-	}()
-	timeout := time.After(8 * time.Second)
-	killed := false
-	for {
-		select {
-		case fn := <-events:
-			fn()
-			if !killed && current != 0 && len(lines) > 0 && strings.HasSuffix(lines[len(lines)-1], "started") {
-				time.Sleep(150 * time.Millisecond)
-				if e := windows.TerminateJobObject(current, 1); e != nil {
-					t.Fatal(e)
-				}
-				killed = true
-			}
-		case e := <-ch:
-			if !killed || e == nil {
-				t.Fatal("job", e)
-			}
-			return
-		case <-timeout:
-			t.Fatal("timeout")
-		}
-	}
-}
 func TestWindow(t *testing.T) {
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
@@ -203,14 +142,5 @@ func TestMenuPadding(t *testing.T) {
 	row[2] = 12
 	if menuPadding(0x2c, ptr(&row)) {
 		t.Fatal("exit row changed")
-	}
-}
-
-func TestDataPath(t *testing.T) {
-	old := home
-	defer func() { home = old }()
-	home = t.TempDir()
-	if configPath() != filepath.Join(home, "ComfyLauncher", "launcher.json") {
-		t.Fatal(configPath())
 	}
 }

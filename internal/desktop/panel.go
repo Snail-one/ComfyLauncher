@@ -1,4 +1,4 @@
-package main
+package desktop
 
 import (
 	"fmt"
@@ -32,12 +32,14 @@ func ink(name string, args ...uintptr) uintptr {
 	r, _, _ := p.Call(args...)
 	return r
 }
+
 func brush(c uintptr) uintptr {
 	if brushes[c] == 0 {
 		brushes[c] = ink("CreateSolidBrush", c)
 	}
 	return brushes[c]
 }
+
 func setPanelFonts() {
 	for _, h := range []uintptr{smallFont, symbolFont} {
 		if h != 0 {
@@ -47,10 +49,13 @@ func setPanelFonts() {
 	smallFont = ink("CreateFontW", 0-px(13), 0, 0, 0, 400, 0, 0, 0, 1, 0, 0, 5, 0, str("Microsoft YaHei UI"))
 	symbolFont = ink("CreateFontW", 0-px(14), 0, 0, 0, 400, 0, 0, 0, 1, 0, 0, 5, 0, str("Segoe MDL2 Assets"))
 }
+
 func box(x, y, w, h int) rect {
 	return rect{int32(px(x)), int32(px(y)), int32(px(x + w)), int32(px(y + h))}
 }
+
 func fill(dc uintptr, r rect, c uintptr) { call("FillRect", dc, ptr(&r), brush(c)) }
+
 func rounded(dc uintptr, r rect, c uintptr) {
 	pen := ink("SelectObject", dc, ink("GetStockObject", 8))
 	old := ink("SelectObject", dc, brush(c))
@@ -58,6 +63,7 @@ func rounded(dc uintptr, r rect, c uintptr) {
 	ink("SelectObject", dc, old)
 	ink("SelectObject", dc, pen)
 }
+
 func label(dc uintptr, r rect, f, c uintptr, text string, align uintptr) {
 	old := ink("SelectObject", dc, f)
 	ink("SetTextColor", dc, c)
@@ -65,6 +71,7 @@ func label(dc uintptr, r rect, f, c uintptr, text string, align uintptr) {
 	call("DrawTextW", dc, str(text), ^uintptr(0), ptr(&r), 0x8824|align)
 	ink("SelectObject", dc, old)
 }
+
 func repaint() {
 	if edit == 0 {
 		return
@@ -74,6 +81,7 @@ func repaint() {
 		call("InvalidateRect", h, 0, 0)
 	}
 }
+
 func paintButton(i int, data uintptr) {
 	var d struct {
 		kind, id, item, act, state uint32
@@ -106,6 +114,7 @@ func paintButton(i int, data uintptr) {
 		label(dc, r, font, color, tools[i], 1)
 	}
 }
+
 func paintPanel() {
 	var ps [96]byte
 	dc := call("BeginPaint", hwnd, ptr(&ps[0]))
@@ -132,6 +141,7 @@ func paintPanel() {
 		label(dc, box(w-224, h-32, 208, 31), smallFont, muted, state+"    ·    UTF-8", 2)
 	}
 }
+
 func layout() {
 	var r rect
 	call("GetClientRect", hwnd, ptr(&r))

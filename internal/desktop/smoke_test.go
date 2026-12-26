@@ -1,4 +1,4 @@
-package main
+package desktop
 
 import (
 	"golang.org/x/sys/windows"
@@ -20,7 +20,7 @@ func TestTraySmoke(t *testing.T) {
 		t.Skip("launcher already open")
 	}
 	dir := t.TempDir()
-	data, err := os.ReadFile("ComfyLauncher.exe")
+	data, err := os.ReadFile(filepath.Join("..", "..", "ComfyLauncher.exe"))
 	if err != nil {
 		t.Fatal(err)
 	}

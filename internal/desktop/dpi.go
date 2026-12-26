@@ -1,4 +1,4 @@
-package main
+package desktop
 
 import (
 	_ "embed"
@@ -28,6 +28,7 @@ func menuPadding(msg, data uintptr) bool {
 }
 
 func px(v int) uintptr { return uintptr((v*dpi + 48) / 96) }
+
 func taskbarDPI() uintptr {
 	h := call("FindWindowW", str("Shell_TrayWnd"), 0)
 	if h != 0 {
@@ -37,6 +38,7 @@ func taskbarDPI() uintptr {
 	}
 	return call("GetDpiForSystem")
 }
+
 func setDPI(d int) {
 	if d <= 0 {
 		return
@@ -56,6 +58,7 @@ func setDPI(d int) {
 		gdi.NewProc("DeleteObject").Call(old)
 	}
 }
+
 func resizeForDPI(h, w, l uintptr) {
 	var r [4]int32
 	windows.NewLazySystemDLL("kernel32.dll").NewProc("RtlMoveMemory").Call(ptr(&r), l, unsafe.Sizeof(r))
@@ -65,12 +68,13 @@ func resizeForDPI(h, w, l uintptr) {
 		refresh()
 	}
 }
+
 func windowIcons() {
 	send(hwnd, 128, 0, icon(call("GetSystemMetricsForDpi", 49, uintptr(dpi))))
 	send(hwnd, 128, 1, icon(call("GetSystemMetricsForDpi", 11, uintptr(dpi))))
 }
 
-//go:generate go run github.com/akavel/rsrc@v0.10.2 -ico comfy.ico -o icon_windows_amd64.syso
+//go:generate go run github.com/akavel/rsrc@v0.10.2 -ico assets/comfy.ico -o icon_windows_amd64.syso
 
 // Load the same icon group used by Explorer at the requested DPI.
 func icon(size uintptr) uintptr {
@@ -92,7 +96,7 @@ func icon(size uintptr) uintptr {
 	return h
 }
 
-//go:embed comfy.ico
+//go:embed assets/comfy.ico
 var originalICO []byte
 
 // The bundled ICO contains three uncompressed 32-bit DIBs.

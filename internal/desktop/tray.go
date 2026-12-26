@@ -1,4 +1,4 @@
-package main
+package desktop
 
 import (
 	"fmt"
@@ -29,7 +29,8 @@ func call(name string, args ...uintptr) uintptr {
 var roots []any
 
 func ptr[T any](p *T) uintptr { roots = append(roots, p); return uintptr(unsafe.Pointer(p)) }
-func str(s string) uintptr    { return ptr(windows.StringToUTF16Ptr(strings.ReplaceAll(s, "\x00", " "))) }
+
+func str(s string) uintptr { return ptr(windows.StringToUTF16Ptr(strings.ReplaceAll(s, "\x00", " "))) }
 
 type windowClass struct {
 	size, style                                      uint32
@@ -71,21 +72,26 @@ const trayMsg = 0x8051
 const app = "ComfyLauncher.Local.v1"
 
 func send(h, m, w, l uintptr) uintptr { return call("SendMessageW", h, m, w, l) }
+
 func dialog(s string, flags uintptr) uintptr {
 	return call("MessageBoxW", hwnd, str(s), str("ComfyLauncher"), flags|0x10000)
 }
+
 func confirm(s string) bool { return dialog(s, 0x134) == 6 }
+
 func open(path string) {
 	n, _, _ := shell.NewProc("ShellExecuteW").Call(hwnd, str("open"), str(path), 0, 0, 1)
 	if n <= 32 {
 		dialog("无法打开 "+path, 16)
 	}
 }
+
 func settings() {
 	if e := windows.ShellExecute(windows.Handle(hwnd), windows.StringToUTF16Ptr("open"), windows.StringToUTF16Ptr("notepad.exe"), windows.StringToUTF16Ptr(`"`+configPath()+`"`), nil, 1); e != nil {
 		dialog(e.Error(), 16)
 	}
 }
+
 func tray(action uintptr) bool {
 	note = notify{size: uint32(unsafe.Sizeof(note)), hwnd: hwnd, id: 1, flags: 7, msg: trayMsg, icon: icon(call("GetSystemMetricsForDpi", 49, taskbarDPI()))}
 	hint := "左键启动服务"
@@ -99,6 +105,7 @@ func tray(action uintptr) bool {
 	n, _, _ := shell.NewProc("Shell_NotifyIconW").Call(action, ptr(&note))
 	return n != 0
 }
+
 func refresh() {
 	if !tray(1) {
 		tray(0)
@@ -107,6 +114,7 @@ func refresh() {
 	windowIcons()
 	repaint()
 }
+
 func menu() {
 	m := call("CreatePopupMenu")
 	defer call("DestroyMenu", m)
@@ -193,81 +201,5 @@ func menu() {
 		}
 	}
 }
+
 func quit() { tray(2); call("PostQuitMessage", 0) }
-func child(class, title string, style, id uintptr) uintptr {
-	h := call("CreateWindowExW", 0, str(class), str(title), 0x50010000|style, 0, 0, 1, 1, hwnd, id, instance, 0)
-	send(h, 48, font, 1)
-	return h
-}
-func show() {
-	buildControls()
-	cmd := uintptr(5)
-	if call("IsIconic", hwnd) != 0 {
-		cmd = 9
-	}
-	call("ShowWindow", hwnd, cmd)
-	call("SetForegroundWindow", hwnd)
-}
-func hide() {
-	call("ShowWindow", hwnd, 0)
-	for _, c := range controls {
-		call("DestroyWindow", c)
-	}
-	call("DestroyWindow", search)
-	call("DestroyWindow", edit)
-	edit = 0
-}
-func button(id uintptr) {
-	switch id {
-	case 101:
-		noMatch = false
-		repaint()
-		var b [512]uint16
-		call("GetWindowTextW", search, ptr(&b), 512)
-		if b[0] == 0 {
-			return
-		}
-		follow = false
-		repaint()
-		var sel [2]int32
-		send(edit, 176, ptr(&sel[0]), ptr(&sel[1]))
-		f := struct {
-			start, end int32
-			text       *uint16
-			match      [2]int32
-		}{sel[1], -1, &b[0], [2]int32{}}
-		if int32(send(edit, 0x47c, 1, ptr(&f))) < 0 {
-			f.start = 0
-			if int32(send(edit, 0x47c, 1, ptr(&f))) < 0 {
-				noMatch = true
-				repaint()
-				return
-			}
-		}
-		send(edit, 177, uintptr(f.match[0]), uintptr(f.match[1]))
-		send(edit, 183, 0, 0)
-		call("SetFocus", search)
-	case 102:
-		follow = !follow
-		if follow {
-			scrollEnd()
-		}
-		repaint()
-	case 106, 107, 108, 109:
-		filter = int(id - 106)
-		renderAll()
-	case 103:
-		var sel [2]int32
-		send(edit, 176, ptr(&sel[0]), ptr(&sel[1]))
-		if sel[0] == sel[1] {
-			send(edit, 177, 0, ^uintptr(0))
-		}
-		send(edit, 0x301, 0, 0)
-	case 104:
-		lines = nil
-		renderAll()
-		call("SetWindowTextW", edit, str(""))
-	case 105:
-		open(rootFile("user\\comfyui.log"))
-	}
-}

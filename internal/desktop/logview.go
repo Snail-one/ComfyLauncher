@@ -1,6 +1,7 @@
-package main
+package desktop
 
 import (
+	"comfylauncher/internal/logtext"
 	"fmt"
 	"strconv"
 	"strings"
@@ -14,40 +15,8 @@ var counts [5]int
 var noMatch bool
 var levels = []string{"", "INFO", "WARN", "ERROR", "SUCCESS"}
 
-func splitEntry(s string) (string, int, string) {
-	stamp := ""
-	if len(s) >= 8 && s[2] == ':' && s[5] == ':' {
-		stamp = s[:8]
-		s = strings.TrimLeft(s[8:], " ")
-	}
-	level := 1
-	head, tail, _ := strings.Cut(s, " ")
-	switch strings.ToUpper(strings.Trim(head, "[]:")) {
-	case "INFO", "DEBUG":
-		s = tail
-	case "WARN", "WARNING":
-		level = 2
-		s = tail
-	case "ERROR", "CRITICAL", "FATAL":
-		level = 3
-		s = tail
-	case "SUCCESS", "DONE":
-		level = 4
-		s = tail
-	default:
-		u := strings.ToUpper(s)
-		switch {
-		case strings.Contains(u, "ERROR:") || strings.HasPrefix(u, "TRACEBACK") || strings.Contains(u, "FAILED"):
-			level = 3
-		case strings.Contains(u, "WARNING:"):
-			level = 2
-		case strings.HasPrefix(u, "操作完成") || strings.Contains(u, "已就绪") || strings.HasPrefix(u, "SUCCESSFULLY"):
-			level = 4
-		}
-	}
-	return stamp, level, strings.TrimLeft(s, " ")
-}
 func included(level int) bool { return filter == 0 || filter == level || filter == 1 && level == 4 }
+
 func addLine(s string) {
 	if len(s) < 8 || s[2] != ':' || s[5] != ':' {
 		s = time.Now().Format("15:04:05") + "   " + s
@@ -55,7 +24,7 @@ func addLine(s string) {
 	lines = append(lines, s)
 	if len(lines) > 2000 {
 		if edit != 0 {
-			_, level, _ := splitEntry(lines[0])
+			_, level, _ := logtext.Split(lines[0])
 			counts[level]--
 			if included(level) {
 				removed++
@@ -104,12 +73,13 @@ func escapeLog(b *strings.Builder, s string) {
 		b.WriteString("\\f0 ")
 	}
 }
+
 func insertRows(rows []string) {
 	var b strings.Builder
 	b.WriteString(`{\rtf1\ansi\deff0{\fonttbl{\f0\fmodern Cascadia Mono;}{\f1 Microsoft YaHei UI;}}{\colortbl ;\red148\green150\blue163;\red121\green184\blue255;\red255\green190\blue95;\red255\green119\blue132;\red83\green218\blue168;\red225\green226\blue232;}\pard\tx1430\tx2660\sa55\f0\fs22 `)
 	visible := false
 	for _, line := range rows {
-		stamp, level, body := splitEntry(line)
+		stamp, level, body := logtext.Split(line)
 		counts[level]++
 		if !included(level) {
 			continue
@@ -130,7 +100,9 @@ func insertRows(rows []string) {
 	send(edit, 177, 0x7fffffff, 0x7fffffff)
 	send(edit, 0x461, ptr(&opt), ptr(&data[0]))
 }
+
 func scrollEnd() { send(edit, 177, 0x7fffffff, 0x7fffffff); send(edit, 183, 0, 0) }
+
 func renderAll() {
 	if edit == 0 {
 		return
@@ -152,6 +124,7 @@ func renderAll() {
 	call("InvalidateRect", edit, 0, 1)
 	repaint()
 }
+
 func flushLines() {
 	if edit == 0 || pending == 0 {
 		return
@@ -184,6 +157,7 @@ func flushLines() {
 	pending = 0
 	repaint()
 }
+
 func shortcut(m message) bool {
 	if edit == 0 || m.id != 256 {
 		return false

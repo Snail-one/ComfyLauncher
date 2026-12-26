@@ -14,8 +14,20 @@ Windows 版 Go 托盘启动器。仅需将 ComfyLauncher.exe 放在 ComfyUI 的 
 
 通过托盘菜单在记事本编辑 launcher.json，退出再打开生效。Port 为本地端口，AutoStart 为打开启动器时启动服务，AutoBrowser 控制服务就绪后打开浏览器，Manager 控制 --enable-manager。Args 是额外参数数组，默认留空。
 
-运行需要现有 ComfyUI 虚拟环境，uv 和 Git 在 PATH 中。双击 Build.bat 编译 Windows x64 版本。脚本运行 go vet 和测试，成功后在项目目录生成 ComfyLauncher.exe，不会自动部署。替换 comfy.ico 后运行 Build.bat --icons 重新生成图标资源。命令行调用时可追加 --no-pause 跳过暂停。
+运行需要现有 ComfyUI 虚拟环境，uv 和 Git 在 PATH 中。双击 Build.bat 编译 Windows x64 版本。脚本运行 go vet 和测试，成功后在项目目录生成 ComfyLauncher.exe，不会自动部署。替换 internal/desktop/assets/comfy.ico 后运行 Build.bat --icons 重新生成图标资源。命令行调用时可追加 --no-pause 跳过暂停。
 
+## 项目结构
 
+| 目录 | 职责 |
+|---|---|
+| `cmd/comfylauncher` | Windows 程序入口，调用 desktop.Run |
+| `internal/desktop` | Win32 消息循环、托盘、日志窗口、DPI 与服务控制 |
+| `internal/desktop/assets` | 官方 ICO 源文件，生成的 Windows 资源与 desktop 包一起编译 |
+| `internal/config` | 相对于 EXE 的配置路径、默认值、参数校验 |
+| `internal/comfy` | 服务识别、启动参数、预检和更新顺序 |
+| `internal/process` | Windows Job Object、端口锁、输出管道 |
+| `internal/logtext` | 控制序列清理、时间戳和日志等级解析 |
 
+控制器通过回调连接 ComfyUI 命令与 Windows 进程。工作线程通过事件队列把状态和输出交给窗口线程。测试与对应包放在一起。
 
+在仓库根目录运行 `go test ./...`。桌面集成测试需要先编译 EXE 并退出已有启动器，在 PowerShell 设置 `$env:COMFY_TRAY_TEST="1"` 后运行 `go test -count=1 -run TestTraySmoke ./internal/desktop`。测试使用临时目录，不启动真实服务。

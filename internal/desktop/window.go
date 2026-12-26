@@ -1,4 +1,4 @@
-package main
+package desktop
 
 import (
 	"golang.org/x/sys/windows"
@@ -93,7 +93,8 @@ func dispatch(h, m, w, l uintptr) uintptr {
 	}
 	return 0
 }
-func main() {
+
+func Run() {
 	runtime.LockOSThread()
 	call("SetProcessDpiAwarenessContext", ^uintptr(3))
 	call("SetThreadDpiAwarenessContext", ^uintptr(3))
